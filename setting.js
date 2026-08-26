@@ -1,8 +1,11 @@
 const studentList = [
-  "Anwayee",
-  "John",
-  "Sarah",
-  "Michael"
+  "Anwayee Babar",
+  "Kayla Hong",
+  "Mateo Rosa",
+  "Sujit Pappala"
+  "Saathvik Pakhala"
+  "Bala Tripura Orsu"
+  "Lakshmi Akshaya Rajaputra"
 ];
 
-const dailyCode = "ABC123"; // Change this word anytime
+const dailyCode = "HOSA2627!";
