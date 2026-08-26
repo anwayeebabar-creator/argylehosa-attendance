@@ -35,17 +35,17 @@ document.getElementById("submitBtn").addEventListener("click", function () {
   const message = document.getElementById("message");
 
   if (!studentList.includes(typedName)) {
-    message.style.color = "#4B49AC";
+    message.style.color = "#F8F8F8";
     message.textContent = "Name not found.";
     return;
   }
 
   if (code !== dailyCode) {
-    message.style.color = "#4B49AC";
+    message.style.color = "#F8F8F8";
     message.textContent = "Incorrect word.";
     return;
   }
 
-  message.style.color = "#4B49AC";
+  message.style.color = "#F8F8F8";
   message.textContent = "Attendance submitted!";
 });
