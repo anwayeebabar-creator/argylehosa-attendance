@@ -1,4 +1,3 @@
-// Change this list anytime
 const studentList = [
   "Anwayee",
   "John",
@@ -6,5 +5,4 @@ const studentList = [
   "Michael"
 ];
 
-// Change this code every meeting
-const dailyCode = "ABC123";
+const dailyCode = "ABC123"; // Change this word anytime
