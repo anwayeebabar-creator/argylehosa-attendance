@@ -1,5 +1,5 @@
 body {
-  background: #f5e6d3;
+  background: #FFF3D1;
   font-family: "Segoe UI", Arial, sans-serif;
   display: flex;
   justify-content: center;
@@ -9,42 +9,43 @@ body {
 }
 
 .container {
-  background: #fff7ec;
+  background: #F4C47F;
   padding: 30px;
   width: 360px;
   border-radius: 12px;
   box-shadow: 0 4px 15px rgba(0,0,0,0.15);
-  border: 2px solid #a67c52;
+  border: 3px solid #A9514F;
 }
 
 h1 {
   text-align: center;
   margin-bottom: 25px;
-  color: #4b2e19;
+  color: #A9514F;
 }
 
 label {
   font-weight: bold;
   margin-top: 15px;
   display: block;
-  color: #4b2e19;
+  color: #A9514F;
 }
 
-select, input {
+input, select {
   width: 100%;
-  padding: 10px;
+  padding: 12px;
   margin-top: 8px;
   border-radius: 6px;
-  border: 1px solid #a67c52;
+  border: 2px solid #DE7573;
   font-size: 15px;
-  background: #fdf3e7;
+  background: #FFF3D1;
+  color: #A9514F;
 }
 
 button {
   width: 100%;
   padding: 12px;
   margin-top: 20px;
-  background: #4b2e19;
+  background: #DE7573;
   color: white;
   border: none;
   border-radius: 6px;
@@ -54,12 +55,12 @@ button {
 }
 
 button:hover {
-  background: #3a2414;
+  background: #A9514F;
 }
 
 #message {
   margin-top: 15px;
   text-align: center;
   font-weight: bold;
-  color: #4b2e19;
+  color: #A9514F;
 }
