@@ -1,44 +1,51 @@
-// Load names into dropdown
-const studentSelect = document.getElementById("studentSelect");
 const studentInput = document.getElementById("studentInput");
+const dropdown = document.getElementById("dropdown");
 
-function loadNames(filter = "") {
-  studentSelect.innerHTML = "";
-  studentList
-    .filter(name => name.toLowerCase().includes(filter.toLowerCase()))
-    .forEach(name => {
-      const option = document.createElement("option");
-      option.value = name;
-      option.textContent = name;
-      studentSelect.appendChild(option);
+function updateDropdown(filter) {
+  dropdown.innerHTML = "";
+  const matches = studentList.filter(name =>
+    name.toLowerCase().includes(filter.toLowerCase())
+  );
+
+  if (matches.length === 0 || filter.trim() === "") {
+    dropdown.style.display = "none";
+    return;
+  }
+
+  matches.forEach(name => {
+    const item = document.createElement("div");
+    item.textContent = name;
+    item.addEventListener("click", () => {
+      studentInput.value = name;
+      dropdown.style.display = "none";
     });
+    dropdown.appendChild(item);
+  });
+
+  dropdown.style.display = "block";
 }
 
-loadNames();
-
-// Filter names as user types
 studentInput.addEventListener("input", () => {
-  loadNames(studentInput.value);
+  updateDropdown(studentInput.value);
 });
 
-// Handle attendance submission
 document.getElementById("submitBtn").addEventListener("click", function () {
-  const student = studentSelect.value;
+  const typedName = studentInput.value.trim();
   const code = document.getElementById("code").value;
   const message = document.getElementById("message");
 
-  if (!student) {
-    message.style.color = "#A9514F";
-    message.textContent = "Please select your name.";
+  if (!studentList.includes(typedName)) {
+    message.style.color = "#4B49AC";
+    message.textContent = "Name not found.";
     return;
   }
 
   if (code !== dailyCode) {
-    message.style.color = "#A9514F";
+    message.style.color = "#4B49AC";
     message.textContent = "Incorrect word.";
     return;
   }
 
-  message.style.color = "#A9514F";
+  message.style.color = "#4B49AC";
   message.textContent = "Attendance submitted!";
 });
