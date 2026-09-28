@@ -1,29 +1,819 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Daily Attendance</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Roll Call</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --board:#42221E;
+    --board-2:#502B26;
+    --paper:#F7F2E7;
+    --paper-2:#EFE7D6;
+    --ink:#2B2118;
+    --ink-soft:#6b5f4f;
+    --brass:#B8863B;
+    --brass-dark:#8f6526;
+    --stamp:#9C3B2E;
+    --rule:#ddd0bf;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(ellipse at 20% 10%, rgba(255,255,255,0.03), transparent 40%),
+      radial-gradient(ellipse at 80% 90%, rgba(255,255,255,0.03), transparent 40%),
+      var(--board);
+    font-family:'Inter', sans-serif;
+    color:var(--ink);
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding:56px 20px 80px;
+  }
+  .wrap{ width:100%; max-width:460px; }
+  .eyebrow{
+    text-align:center;
+    font-family:'IBM Plex Mono', monospace;
+    letter-spacing:0.28em;
+    text-transform:uppercase;
+    font-size:12px;
+    color:rgba(247,242,231,0.55);
+    margin:0 0 6px;
+  }
+  h1{
+    text-align:center;
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:38px;
+    color:var(--paper);
+    margin:0 0 6px;
+    letter-spacing:-0.01em;
+  }
+  .datestamp{
+    text-align:center;
+    font-family:'Fraunces', serif;
+    font-style:italic;
+    font-size:15px;
+    color:rgba(247,242,231,0.6);
+    margin:0 0 24px;
+  }
+
+  .config-banner{
+    display:none;
+    background:var(--paper);
+    border-radius:10px;
+    padding:14px 18px;
+    margin-bottom:20px;
+    font-size:13px;
+    line-height:1.5;
+    color:var(--ink);
+  }
+  .config-banner.show{ display:block; }
+  .config-banner strong{ color:var(--stamp); }
+  .config-banner code{
+    background:var(--paper-2);
+    padding:1px 5px;
+    border-radius:4px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+  }
+
+  .card{
+    position:relative;
+    background:
+      repeating-linear-gradient(
+        var(--paper) 0px, var(--paper) 35px,
+        var(--rule) 35px, var(--rule) 36px
+      );
+    background-color:var(--paper);
+    border-radius:10px;
+    padding:38px 34px 30px;
+    box-shadow:0 24px 60px -20px rgba(0,0,0,0.55);
+    overflow:hidden;
+  }
+  .card::before{
+    content:"";
+    position:absolute;
+    left:56px; top:0; bottom:0;
+    width:1px;
+    background:rgba(156,59,46,0.18);
+  }
+
+  .gear{
+    position:absolute;
+    top:16px; right:16px;
+    width:30px; height:30px;
+    border-radius:50%;
+    border:1px solid var(--paper-2);
+    background:transparent;
+    color:var(--ink-soft);
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transition:background 0.15s, color 0.15s;
+    z-index:2;
+  }
+  .gear:hover{ background:var(--paper-2); color:var(--ink); }
+  .gear svg{ width:15px; height:15px; }
+
+  .field{ margin-bottom:26px; position:relative; z-index:1; }
+  .field label{
+    display:block;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--brass-dark);
+    margin-bottom:8px;
+  }
+  .field input{
+    width:100%;
+    border:none;
+    border-bottom:2px solid var(--paper-2);
+    background:transparent;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:19px;
+    padding:4px 2px 8px;
+    color:var(--ink);
+    outline:none;
+    transition:border-color 0.15s;
+  }
+  .field input:focus{ border-bottom-color:var(--brass); }
+  .field input::placeholder{ color:#c9bda1; }
+  .field input:disabled{ opacity:0.5; }
+
+  .err{
+    font-size:13px;
+    color:var(--stamp);
+    margin-top:6px;
+    font-family:'Inter', sans-serif;
+    display:none;
+  }
+  .err.show{ display:block; }
+
+  button.checkin{
+    width:100%;
+    padding:15px;
+    border:none;
+    border-radius:6px;
+    background:var(--board);
+    color:var(--paper);
+    font-family:'Inter', sans-serif;
+    font-weight:600;
+    font-size:15px;
+    letter-spacing:0.02em;
+    cursor:pointer;
+    transition:background 0.15s, transform 0.05s;
+    position:relative;
+    z-index:1;
+  }
+  button.checkin:hover{ background:var(--board-2); }
+  button.checkin:active{ transform:scale(0.99); }
+  button.checkin:disabled{ opacity:0.55; cursor:not-allowed; }
+
+  .stampwrap{
+    position:absolute;
+    inset:0;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    background:rgba(247,242,231,0.94);
+    z-index:5;
+  }
+  .stampwrap.show{ display:flex; }
+  .stamp{
+    border:5px solid var(--stamp);
+    color:var(--stamp);
+    border-radius:8px;
+    padding:14px 26px;
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:26px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    transform:rotate(-7deg) scale(0.6);
+    opacity:0;
+  }
+  .stampname{
+    display:block;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.1em;
+    margin-top:6px;
+    text-transform:none;
+    text-align:center;
+  }
+  @media (prefers-reduced-motion: no-preference){
+    .stampwrap.show .stamp{ animation:stampIn 0.42s cubic-bezier(.2,1.4,.4,1) forwards; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .stampwrap.show .stamp{ opacity:1; transform:rotate(-7deg) scale(1); }
+  }
+  @keyframes stampIn{
+    0%{ opacity:0; transform:rotate(-7deg) scale(0.5); }
+    60%{ opacity:1; transform:rotate(-7deg) scale(1.08); }
+    100%{ opacity:1; transform:rotate(-7deg) scale(1); }
+  }
+
+  .settings{
+    max-height:0;
+    overflow:hidden;
+    transition:max-height 0.28s ease;
+    position:relative;
+    z-index:1;
+  }
+  .settings.open{ max-height:400px; margin-bottom:20px; }
+  .settings-inner{
+    border:1px dashed var(--paper-2);
+    border-radius:8px;
+    padding:16px;
+    margin-top:4px;
+  }
+  .settings-inner label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    display:block;
+    margin-bottom:6px;
+  }
+  .settings-row{ display:flex; gap:8px; }
+  .settings-row input{
+    flex:1;
+    border:1px solid var(--paper-2);
+    border-radius:5px;
+    padding:9px 10px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:14px;
+    background:var(--paper);
+    outline:none;
+  }
+  .settings-row input:focus{ border-color:var(--brass); }
+  .settings-row button{
+    border:none;
+    border-radius:5px;
+    background:var(--brass);
+    color:var(--paper);
+    font-family:'Inter', sans-serif;
+    font-size:13px;
+    font-weight:500;
+    padding:0 16px;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .settings-row button:hover{ background:var(--brass-dark); }
+  .settings-note{ font-size:12px; color:var(--ink-soft); margin:8px 0 0; }
+  .settings-divider{ border:none; border-top:1px dashed var(--paper-2); margin:16px 0; }
+  .settings-block{ margin-bottom:14px; }
+  .settings-block:last-child{ margin-bottom:0; }
+  .export-btn{
+    width:100%;
+    border:1px solid var(--board);
+    border-radius:5px;
+    background:transparent;
+    color:var(--board);
+    font-family:'Inter', sans-serif;
+    font-size:13px;
+    font-weight:500;
+    padding:9px;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+  }
+  .export-btn:hover{ background:var(--board); color:var(--paper); }
+  .export-btn svg{ width:14px; height:14px; }
+  .lock-again{
+    display:block;
+    margin:12px auto 0;
+    background:none;
+    border:none;
+    color:var(--ink-soft);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    cursor:pointer;
+    text-decoration:underline;
+  }
+
+  .roster{ margin-top:26px; }
+  .roster-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    color:rgba(247,242,231,0.7);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    margin-bottom:10px;
+    padding:0 4px;
+  }
+  .roster-head strong{ color:var(--paper); font-weight:500; }
+  .roster-list{
+    background:var(--paper);
+    border-radius:10px;
+    overflow:hidden;
+    box-shadow:0 14px 34px -18px rgba(0,0,0,0.5);
+  }
+  .roster-row{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:11px 18px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:14px;
+    border-bottom:1px solid var(--rule);
+  }
+  .roster-row:last-child{ border-bottom:none; }
+  .roster-num{ color:var(--brass-dark); width:22px; flex-shrink:0; }
+  .roster-name{ flex:1; color:var(--ink); }
+  .roster-grade{
+    color:var(--brass-dark);
+    background:var(--paper-2);
+    border-radius:4px;
+    padding:2px 7px;
+    font-size:11px;
+    flex-shrink:0;
+  }
+  .roster-time{ color:var(--ink-soft); font-size:12px; }
+
+  .field select{
+    width:100%;
+    border:none;
+    border-bottom:2px solid var(--paper-2);
+    background:transparent;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:19px;
+    padding:4px 2px 8px;
+    color:var(--ink);
+    outline:none;
+    transition:border-color 0.15s;
+    appearance:none;
+    -webkit-appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b5f4f' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;
+    background-position:right 2px center;
+    background-size:16px;
+  }
+  .field select:focus{ border-bottom-color:var(--brass); }
+  .field select:invalid{ color:#c9bda1; }
+  .field select option{ color:var(--ink); }
+  .roster-empty{
+    padding:22px 18px;
+    text-align:center;
+    color:var(--ink-soft);
+    font-family:'Inter', sans-serif;
+    font-size:13px;
+  }
+
+  .status-line{
+    text-align:center;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:rgba(247,242,231,0.45);
+    margin-top:18px;
+  }
+</style>
 </head>
 <body>
+<div class="wrap">
+  <p class="eyebrow" id="dateLabel">·</p>
+  <h1>Roll Call</h1>
+  <p class="datestamp" id="sessionLabel">loading today's session…</p>
 
-  <div class="container">
-    <h1>Daily Attendance</h1>
-
-    <label for="studentInput">Start typing your name</label>
-    <input type="text" id="studentInput" placeholder="Type your name">
-
-    <div id="dropdown" class="dropdown"></div>
-
-    <label for="code">Enter today's word</label>
-    <input type="password" id="code" placeholder="Enter today's word">
-
-    <button id="submitBtn">Submit Attendance</button>
-
-    <p id="message"></p>
+  <div class="config-banner" id="configBanner">
+    <strong>Setup needed:</strong> this page isn't connected to your Google Sheet yet.
+    Open <code>roll-call.html</code>, find the line starting with
+    <code>const SCRIPT_URL</code> near the bottom, and paste in your Apps Script
+    web app URL. See the setup steps for how to get that URL.
   </div>
 
-  <script src="settings.js"></script>
-  <script src="app.js"></script>
+  <div class="card">
+    <button class="gear" id="gearBtn" aria-label="Teacher settings" title="Teacher settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 0 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 0 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 0 1 4 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 0 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"></path></svg>
+    </button>
+
+    <div class="settings" id="settingsPanel">
+      <div class="settings-inner">
+
+        <div id="lockScreen">
+          <div class="settings-block" id="setPinBlock" style="display:none;">
+            <label for="setPinInput">Create a teacher PIN</label>
+            <div class="settings-row">
+              <input type="password" id="setPinInput" placeholder="4+ digits or letters" inputmode="numeric">
+              <button id="setPinBtn">Save PIN</button>
+            </div>
+            <p class="settings-note">You'll enter this each time to access settings and export.</p>
+          </div>
+
+          <div class="settings-block" id="enterPinBlock" style="display:none;">
+            <label for="enterPinInput">Enter teacher PIN</label>
+            <div class="settings-row">
+              <input type="password" id="enterPinInput" placeholder="PIN" inputmode="numeric">
+              <button id="enterPinBtn">Unlock</button>
+            </div>
+            <p class="settings-note" id="pinNote">Only visible to you — students see just the check-in form.</p>
+          </div>
+        </div>
+
+        <div id="unlockedBlock" style="display:none;">
+          <div class="settings-block">
+            <label for="wordInput">Set today's attendance word</label>
+            <div class="settings-row">
+              <input type="text" id="wordInput" placeholder="e.g. meridian" autocomplete="off">
+              <button id="saveWordBtn">Save</button>
+            </div>
+            <p class="settings-note" id="settingsNote">Students will need this exact word to check in.</p>
+          </div>
+
+          <hr class="settings-divider">
+
+          <div class="settings-block">
+            <label>Export roster</label>
+            <button class="export-btn" id="exportBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              Download today's roster (CSV)
+            </button>
+          </div>
+
+          <button class="lock-again" id="lockBtn">Lock settings</button>
+        </div>
+
+      </div>
+    </div>
+
+    <form id="rollForm" autocomplete="off">
+      <div class="field">
+        <label for="nameInput">Your name</label>
+        <input type="text" id="nameInput" placeholder="First and last name">
+        <p class="err" id="nameErr">Enter your name to check in.</p>
+      </div>
+      <div class="field">
+        <label for="gradeSelect">Grade level</label>
+        <select id="gradeSelect" required>
+          <option value="" disabled selected>Select your grade</option>
+          <option value="9">9th grade</option>
+          <option value="10">10th grade</option>
+          <option value="11">11th grade</option>
+          <option value="12">12th grade</option>
+        </select>
+        <p class="err" id="gradeErr">Select your grade level to check in.</p>
+      </div>
+      <div class="field">
+        <label for="codeInput">Attendance word</label>
+        <input type="text" id="codeInput" placeholder="Given in class">
+        <p class="err" id="codeErr">That word doesn't match today's roll call.</p>
+      </div>
+      <button type="submit" class="checkin" id="submitBtn">Check in</button>
+    </form>
+
+    <div class="stampwrap" id="stampWrap">
+      <div class="stamp" id="stamp">
+        Present
+        <span class="stampname" id="stampName"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="roster">
+    <div class="roster-head">
+      <span>Today's roll</span>
+      <strong id="rosterCount">0 checked in</strong>
+    </div>
+    <div class="roster-list" id="rosterList">
+      <div class="roster-empty">No one has checked in yet.</div>
+    </div>
+  </div>
+
+  <p class="status-line" id="statusLine"></p>
+</div>
+
+<script>
+  // ── Point this at your Google Apps Script web app URL ──
+  // Deploy the Apps Script as a Web App (Execute as: Me, Who has access: Anyone),
+  // then paste the resulting URL below, between the quotes.
+  const SCRIPT_URL = "PASTE_YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE";
+
+  function scriptConfigured(){
+    return SCRIPT_URL && SCRIPT_URL.indexOf('PASTE_YOUR') === -1;
+  }
+
+  async function callApi(action, payload){
+    const body = Object.assign({ action: action }, payload || {});
+    const res = await fetch(SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(body)
+    });
+    return res.json();
+  }
+
+  const todayDisplay = () => new Date().toLocaleDateString(undefined, { weekday:'long', month:'long', day:'numeric' });
+  const todayFile = () => {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  };
+
+  const dateLabel = document.getElementById('dateLabel');
+  const sessionLabel = document.getElementById('sessionLabel');
+  const configBanner = document.getElementById('configBanner');
+  const gearBtn = document.getElementById('gearBtn');
+  const settingsPanel = document.getElementById('settingsPanel');
+
+  const lockScreen = document.getElementById('lockScreen');
+  const setPinBlock = document.getElementById('setPinBlock');
+  const setPinInput = document.getElementById('setPinInput');
+  const setPinBtn = document.getElementById('setPinBtn');
+  const enterPinBlock = document.getElementById('enterPinBlock');
+  const enterPinInput = document.getElementById('enterPinInput');
+  const enterPinBtn = document.getElementById('enterPinBtn');
+  const pinNote = document.getElementById('pinNote');
+
+  const unlockedBlock = document.getElementById('unlockedBlock');
+  const wordInput = document.getElementById('wordInput');
+  const saveWordBtn = document.getElementById('saveWordBtn');
+  const settingsNote = document.getElementById('settingsNote');
+  const exportBtn = document.getElementById('exportBtn');
+  const lockBtn = document.getElementById('lockBtn');
+
+  const rollForm = document.getElementById('rollForm');
+  const nameInput = document.getElementById('nameInput');
+  const gradeSelect = document.getElementById('gradeSelect');
+  const codeInput = document.getElementById('codeInput');
+  const nameErr = document.getElementById('nameErr');
+  const gradeErr = document.getElementById('gradeErr');
+  const codeErr = document.getElementById('codeErr');
+  const submitBtn = document.getElementById('submitBtn');
+  const stampWrap = document.getElementById('stampWrap');
+  const stamp = document.getElementById('stamp');
+  const stampName = document.getElementById('stampName');
+  const rosterList = document.getElementById('rosterList');
+  const rosterCount = document.getElementById('rosterCount');
+  const statusLine = document.getElementById('statusLine');
+
+  dateLabel.textContent = todayDisplay();
+
+  let state = { word: '', checkins: [] };
+  let pinSet = false;
+  let teacherPin = null;
+  let unlocked = false;
+
+  function escapeHtml(s){
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+  function renderRoster(){
+    if(!state.checkins.length){
+      rosterList.innerHTML = '<div class="roster-empty">No one has checked in yet.</div>';
+    } else {
+      rosterList.innerHTML = state.checkins.map((c, i) => {
+        const t = new Date(c.time).toLocaleTimeString(undefined, { hour:'numeric', minute:'2-digit' });
+        const gradeTag = c.grade ? '<span class="roster-grade">Gr ' + escapeHtml(String(c.grade)) + '</span>' : '';
+        return '<div class="roster-row"><span class="roster-num">' + (i+1) + '.</span><span class="roster-name">' + escapeHtml(c.name) + '</span>' + gradeTag + '<span class="roster-time">' + t + '</span></div>';
+      }).join('');
+    }
+    rosterCount.textContent = state.checkins.length + ' checked in';
+  }
+
+  function renderSession(){
+    sessionLabel.textContent = state.word ? "Enter the word given in class." : "No attendance word set yet — ask your teacher.";
+  }
+
+  async function loadState(){
+    if(!scriptConfigured()){
+      configBanner.classList.add('show');
+      submitBtn.disabled = true;
+      sessionLabel.textContent = "Not connected yet.";
+      return;
+    }
+    try{
+      const data = await callApi('getState');
+      if(data.error){ statusLine.textContent = data.error; return; }
+      state.word = data.word || '';
+      state.checkins = data.checkins || [];
+      pinSet = !!data.pinSet;
+      statusLine.textContent = '';
+    }catch(e){
+      statusLine.textContent = "Couldn't reach the roll call sheet. Check your connection.";
+    }
+    renderSession();
+    renderRoster();
+  }
+
+  function showLockScreen(){
+    unlockedBlock.style.display = 'none';
+    lockScreen.style.display = 'block';
+    if(pinSet){
+      setPinBlock.style.display = 'none';
+      enterPinBlock.style.display = 'block';
+      enterPinInput.value = '';
+      pinNote.textContent = "Only visible to you — students see just the check-in form.";
+      pinNote.style.color = 'var(--ink-soft)';
+      setTimeout(() => enterPinInput.focus(), 50);
+    } else {
+      setPinBlock.style.display = 'block';
+      enterPinBlock.style.display = 'none';
+      setTimeout(() => setPinInput.focus(), 50);
+    }
+  }
+
+  function showUnlocked(){
+    lockScreen.style.display = 'none';
+    unlockedBlock.style.display = 'block';
+  }
+
+  gearBtn.addEventListener('click', async () => {
+    if(!scriptConfigured()) return;
+    const opening = !settingsPanel.classList.contains('open');
+    settingsPanel.classList.toggle('open');
+    if(opening){
+      if(unlocked) showUnlocked();
+      else showLockScreen();
+    }
+  });
+
+  function setPinError(msg){
+    const note = setPinBlock.querySelector('.settings-note');
+    note.textContent = msg;
+    note.style.color = 'var(--stamp)';
+  }
+
+  setPinBtn.addEventListener('click', async () => {
+    const p = setPinInput.value.trim();
+    if(p.length < 4){ setPinError("Use at least 4 characters."); return; }
+    try{
+      const data = await callApi('setPin', { pin: p, currentPin: '' });
+      if(data.error){ setPinError(data.error); return; }
+      teacherPin = p;
+      pinSet = true;
+      unlocked = true;
+      setPinInput.value = '';
+      showUnlocked();
+    }catch(e){
+      setPinError("Couldn't save the PIN — try again.");
+    }
+  });
+
+  enterPinBtn.addEventListener('click', async () => {
+    const p = enterPinInput.value.trim();
+    if(!p) return;
+    try{
+      const data = await callApi('verifyPin', { pin: p });
+      if(data.noPinSet){ pinSet = false; showLockScreen(); return; }
+      if(data.ok){
+        teacherPin = p;
+        unlocked = true;
+        pinNote.style.color = 'var(--ink-soft)';
+        showUnlocked();
+      } else {
+        pinNote.textContent = "Incorrect PIN. Try again.";
+        pinNote.style.color = 'var(--stamp)';
+        enterPinInput.value = '';
+        enterPinInput.focus();
+      }
+    }catch(e){
+      pinNote.textContent = "Couldn't reach the sheet — try again.";
+      pinNote.style.color = 'var(--stamp)';
+    }
+  });
+
+  enterPinInput.addEventListener('keydown', (e) => { if(e.key === 'Enter'){ e.preventDefault(); enterPinBtn.click(); } });
+  setPinInput.addEventListener('keydown', (e) => { if(e.key === 'Enter'){ e.preventDefault(); setPinBtn.click(); } });
+
+  lockBtn.addEventListener('click', () => {
+    unlocked = false;
+    teacherPin = null;
+    showLockScreen();
+  });
+
+  saveWordBtn.addEventListener('click', async () => {
+    const w = wordInput.value.trim();
+    if(!w){
+      settingsNote.textContent = "Type a word before saving.";
+      settingsNote.style.color = 'var(--stamp)';
+      return;
+    }
+    settingsNote.style.color = 'var(--ink-soft)';
+    settingsNote.textContent = "Saving…";
+    try{
+      const data = await callApi('setWord', { word: w, pin: teacherPin });
+      if(data.error){
+        settingsNote.textContent = data.error;
+        settingsNote.style.color = 'var(--stamp)';
+        return;
+      }
+      state.word = w;
+      settingsNote.textContent = "Saved. Students can check in with this word now.";
+      wordInput.value = '';
+      renderSession();
+    }catch(e){
+      settingsNote.textContent = "Couldn't save — try again.";
+      settingsNote.style.color = 'var(--stamp)';
+    }
+  });
+
+  exportBtn.addEventListener('click', async () => {
+    try{
+      const data = await callApi('getState');
+      if(!data.error){ state.checkins = data.checkins || []; }
+    }catch(e){}
+
+    const rows = [['Name','Grade','Check-in time']];
+    state.checkins.forEach(c => rows.push([c.name, c.grade || '', new Date(c.time).toLocaleString()]));
+    const csv = rows.map(r => r.map(f => '"' + String(f).replace(/"/g,'""') + '"').join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'roll-call-' + todayFile() + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  rollForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if(!scriptConfigured()) return;
+    nameErr.classList.remove('show');
+    gradeErr.classList.remove('show');
+    codeErr.classList.remove('show');
+
+    const name = nameInput.value.trim();
+    const grade = gradeSelect.value;
+    const code = codeInput.value.trim();
+    let valid = true;
+    if(!name){ nameErr.classList.add('show'); valid = false; }
+    if(!grade){ gradeErr.classList.add('show'); valid = false; }
+    if(!code){ codeErr.textContent = "Enter the attendance word to check in."; codeErr.classList.add('show'); valid = false; }
+    if(!valid) return;
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Checking in…';
+
+    try{
+      const data = await callApi('checkin', { name: name, code: code, grade: grade });
+      if(data.error){
+        codeErr.textContent = data.error;
+        codeErr.classList.add('show');
+        return;
+      }
+      state.word = data.word || state.word;
+      state.checkins = data.checkins || state.checkins;
+      renderRoster();
+
+      stampName.textContent = name;
+      stampWrap.classList.add('show');
+      stamp.style.animation = 'none';
+      void stamp.offsetWidth;
+      stamp.style.animation = '';
+
+      setTimeout(() => {
+        stampWrap.classList.remove('show');
+        nameInput.value = '';
+        gradeSelect.value = '';
+        codeInput.value = '';
+        nameInput.focus();
+      }, 1400);
+
+      statusLine.textContent = '';
+    }catch(err){
+      statusLine.textContent = "Couldn't reach the roll call sheet — check your connection and try again.";
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Check in';
+    }
+  });
+
+  [nameInput, codeInput].forEach(inp => {
+    inp.addEventListener('input', () => {
+      nameErr.classList.remove('show');
+      codeErr.classList.remove('show');
+    });
+  });
+  gradeSelect.addEventListener('change', () => gradeErr.classList.remove('show'));
+
+  loadState();
+
+  // Refresh the roster occasionally, but only while the tab is actually visible.
+  setInterval(() => {
+    if(document.visibilityState === 'visible') loadState();
+  }, 45000);
+  document.addEventListener('visibilitychange', () => {
+    if(document.visibilityState === 'visible') loadState();
+  });
+</script>
 </body>
 </html>
